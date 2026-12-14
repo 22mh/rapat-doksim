@@ -134,3 +134,26 @@ export function calendarCells(key: string) {
   while (cells.length % 7) cells.push(null);
   return cells;
 }
+
+export type AttendanceStatus = "hadir" | "terlambat" | "izin" | "tidak_hadir";
+export type AttendanceMethod = "login" | "token" | "manual" | "sistem";
+
+export const ATTENDANCE_META: Record<AttendanceStatus, { label: string; className: string }> = {
+  hadir: { label: "Hadir", className: "bg-emerald-50 text-emerald-800" },
+  terlambat: { label: "Terlambat", className: "bg-amber-50 text-amber-800" },
+  izin: { label: "Izin", className: "bg-sky-50 text-sky-800" },
+  tidak_hadir: { label: "Tidak hadir", className: "bg-red-50 text-red-700" },
+};
+
+export const ATTENDANCE_METHOD_LABEL: Record<AttendanceMethod, string> = {
+  login: "Tombol hadir",
+  token: "Link/QR",
+  manual: "Dicatat manual",
+  sistem: "Otomatis saat ditutup",
+};
+
+export const CHAIR_RULE_LABEL: Record<string, string> = {
+  pimpinan_ditandai: "peserta yang ditandai sebagai Pimpinan Rapat",
+  level_unit_tertinggi: "peserta dari unit dengan level tertinggi",
+  dipilih_penyelenggara: "dipilih saat menutup absensi",
+};

@@ -38,10 +38,12 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
   const invByParticipant = new Map((invitations ?? []).map((i) => [i.participant_id, i]));
   const invited = (invitations ?? []).some((i) => i.send_count > 0);
   const editable = ["draf", "terjadwal", "ditunda"].includes(meeting.status);
+  const showAttendance = !["draf", "ditunda", "dibatalkan"].includes(meeting.status);
+  const chairName = meeting.participants.find((p) => p.user_id === meeting.chair_id)?.profile?.full_name;
 
   const checklist: { label: string; done: boolean; note?: string }[] = [
     { label: "Undangan terkirim", done: invited },
-    { label: "Daftar hadir", done: false, note: "modul absensi" },
+    { label: "Daftar hadir ditutup", done: meeting.attendance_closed_at !== null },
     { label: "Foto kegiatan", done: false, note: "modul notulen" },
     { label: "Notulen final disahkan", done: false, note: "modul pengesahan" },
     { label: "Tindak lanjut tercatat", done: false, note: "modul tindak lanjut" },
@@ -68,18 +70,23 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
             </p>
           )}
         </div>
-        {manage && (
-          <div className="flex flex-wrap gap-2">
-            {editable && (
-              <Link href={`/rapat/${id}/ubah`} className="btn-secondary">
-                Ubah rapat
-              </Link>
-            )}
+        <div className="flex flex-wrap gap-2">
+          {showAttendance && (
+            <Link href={`/rapat/${id}/absensi`} className="btn-primary">
+              Absensi
+            </Link>
+          )}
+          {manage && editable && (
+            <Link href={`/rapat/${id}/ubah`} className="btn-secondary">
+              Ubah rapat
+            </Link>
+          )}
+          {manage && (
             <Link href={`/rapat/${id}/undangan`} className="btn-secondary">
               Undangan
             </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
@@ -107,6 +114,7 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
                 value={meeting.co_units.map((c) => c.unit?.name).filter(Boolean).join(", ") || "–"}
               />
               <Info label="Dibuat oleh" value={meeting.organizer?.full_name} />
+              <Info label="Pimpinan Rapat" value={chairName ?? "Ditetapkan saat absensi ditutup"} />
               <Info
                 label="Notulis"
                 value={meeting.participants.find((p) => p.user_id === meeting.notulis_id)?.profile?.full_name ?? "Belum ditetapkan"}

@@ -13,8 +13,8 @@ Rancangan lengkap (arsitektur, ERD, matriks RBAC/RLS, daftar halaman, rencana mo
 | --- | --- | --- |
 | 1. Fondasi | Unit, profil, peran, helper RLS, audit log berantai hash, login + MFA, manajemen unit/pengguna, halaman audit | Selesai |
 | 2. Rapat dan undangan | Penomoran otomatis, wizard buat/ubah, daftar + kalender, detail, undangan, notifikasi in-app + email, tunda/batal, pengingat H-1 | Selesai |
-| 3. Absensi | Absensi internal, link bertoken eksternal, penetapan Pimpinan Rapat | Berikutnya |
-| 4. Notulen, lampiran, foto | Editor template, berkas, checklist kelengkapan | |
+| 3. Absensi | Tombol hadir, izin, catat manual, link/QR bertoken + link pribadi via email untuk peserta eksternal, tutup absensi (manual + otomatis), penetapan Pimpinan Rapat | Selesai |
+| 4. Notulen, lampiran, foto | Editor template, berkas, checklist kelengkapan | Berikutnya |
 | 5. Pengesahan dan e-sign | Approval, PDF final, hash, adapter e-sign | |
 | 6. Tindak lanjut dan AI | Papan tindak lanjut, AI via Edge Function, berita acara | |
 | 7. Dashboard, laporan, ekspor | Agregat, ekspor PDF/DOCX/XLSX/PPTX, izin akses | |
@@ -28,6 +28,7 @@ src/
     (app)/            halaman setelah masuk (dashboard, admin)
     masuk/            login, MFA, lupa kata sandi
     auth/             konfirmasi tautan email, atur kata sandi, keluar
+    hadir/[token]/    form absensi publik peserta eksternal (tanpa login)
   components/         komponen UI bersama
   lib/                klien Supabase, akses/peran, utilitas
   proxy.ts            penyegaran sesi + pengalihan tamu ke /masuk
@@ -91,6 +92,7 @@ Skrip ini memuat stub minimal objek Supabase (`supabase/local-test/supabase_stub
    ```bash
    supabase functions deploy admin-users
    supabase functions deploy notify-dispatch --no-verify-jwt
+   supabase functions deploy attendance-public --no-verify-jwt
    supabase secrets set APP_ORIGIN=https://<domain-aplikasi>
    # Email notifikasi (undangan, pengingat). "log" = tidak mengirim, hanya mencatat.
    supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=<kunci> EMAIL_FROM="Dokumentasi Rapat <rapat@domain>"
@@ -147,3 +149,12 @@ Admin pertama dibuat manual satu kali:
 - Setiap perubahan skema lewat file migrasi baru di `supabase/migrations/` beserta tes pgTAP.
 - Teks antarmuka berbahasa Indonesia.
 - CI (`.github/workflows/ci.yml`) menjalankan lint, typecheck, build, tes database, dan `deno check` Edge Functions.
+
+## Absensi (modul 3)
+
+- **Jendela absensi** diatur di `app_settings.attendance_window` (bawaan: dibuka 120 menit sebelum mulai, ditutup otomatis 120 menit setelah selesai, terlambat bila lewat 15 menit dari jam mulai).
+- **Peserta eksternal** hanya memakai `/hadir/{token}`. Token 256-bit, database hanya menyimpan hash SHA-256, token asli ditampilkan sekali saat dibuat. Halaman publik hanya menampilkan judul, waktu, dan tempat rapat, dan hanya dapat menulis absensi lewat Edge Function `attendance-public` (dengan batas laju per IP).
+- **Penetapan Pimpinan Rapat** saat absensi ditutup: (1) peserta hadir yang ditandai *Pimpinan Rapat* di wizard; (2) bila tidak ada, peserta hadir dari unit berlevel tertinggi; (3) bila masih lebih dari satu, penyelenggara memilih.
+- **Penutupan otomatis** berjalan tiap 15 menit lewat pg_cron (`tutup-absensi-otomatis`). Bila pimpinan tidak dapat ditetapkan otomatis, penyelenggara dan notulis mendapat notifikasi untuk menutup secara manual.
+- Tanda tangan peserta eksternal sementara disimpan sebagai PNG di kolom `attendance.signature_data` (maks ±150 KB) dan akan dipindah ke Storage privat pada modul 4.
+

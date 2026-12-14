@@ -37,6 +37,10 @@ content_path = "./supabase/templates/recovery.html"
 [functions.admin-users]
 verify_jwt = true
 
+[functions.attendance-public]
+# Form publik /hadir/{token}: tanpa login; token divalidasi di database.
+verify_jwt = false
+
 [functions.notify-dispatch]
 # Diperiksa di dalam fungsi: JWT pengguna atau header x-cron-secret.
 verify_jwt = false

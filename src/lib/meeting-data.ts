@@ -20,6 +20,9 @@ export type MeetingDetail = {
   online_link: string | null;
   description: string | null;
   created_at: string;
+  held_at: string | null;
+  attendance_closed_at: string | null;
+  chair_rule: string | null;
   unit: { name: string; code: string } | null;
   organizer: { full_name: string } | null;
   agenda: { id: string; seq: number; title: string; presenter: string | null; duration_min: number | null }[];
@@ -45,7 +48,7 @@ export async function getMeeting(id: string): Promise<MeetingDetail | null> {
     .from("meetings")
     .select(
       `id, number, title, type, security_class, status, status_reason, unit_id, organizer_id, notulis_id, chair_id,
-       start_at, end_at, location, online_link, description, created_at,
+       start_at, end_at, location, online_link, description, created_at, held_at, attendance_closed_at, chair_rule,
        unit:units!meetings_unit_id_fkey(name, code),
        organizer:profiles!meetings_organizer_id_fkey(full_name),
        agenda:meeting_agenda_items(id, seq, title, presenter, duration_min),
@@ -57,6 +60,25 @@ export async function getMeeting(id: string): Promise<MeetingDetail | null> {
     .order("seq", { referencedTable: "meeting_agenda_items" })
     .maybeSingle();
   return (data as unknown as MeetingDetail) ?? null;
+}
+
+export type AttendanceState = {
+  open: boolean;
+  closed: boolean;
+  closed_at: string | null;
+  opens_at: string;
+  closes_at: string;
+  started: boolean;
+  can_record: boolean;
+  can_manage: boolean;
+  my_participant_id: string | null;
+  my_status: string | null;
+};
+
+export async function getAttendanceState(id: string): Promise<AttendanceState | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("attendance_state", { p_meeting: id });
+  return (data as AttendanceState | null) ?? null;
 }
 
 export async function canManageMeeting(id: string) {
