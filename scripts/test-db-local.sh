@@ -15,4 +15,7 @@ for f in "$ROOT"/supabase/migrations/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$f"
 done
 
+# Muat seed seperti `supabase db start`, agar tes juga lolos di atas data contoh.
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/supabase/seed.sql"
+
 pg_prove -d "$DB" "$ROOT"/supabase/tests/database/*.test.sql

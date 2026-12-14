@@ -24,7 +24,6 @@ enroll_enabled = true
 verify_enabled = true
 
 [auth.email]
-enable_signup = false
 enable_confirmations = true
 
 [auth.email.template.invite]

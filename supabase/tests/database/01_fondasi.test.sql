@@ -8,12 +8,12 @@ select plan(26);
 
 -- ---------------------------------------------------------------- data uji
 insert into public.units (id, level, code, name) values
-  ('00000000-0000-0000-0000-0000000000d1', 'direksi', 'DIR', 'Direksi');
+  ('00000000-0000-0000-0000-0000000000d1', 'direksi', 'TST-DIR', 'Direksi');
 insert into public.units (id, parent_id, level, code, name) values
-  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000d1', 'bagian_bidang', 'YANMED', 'Bidang Pelayanan Medik'),
-  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000d1', 'bagian_bidang', 'UMUM', 'Bagian Umum');
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000d1', 'bagian_bidang', 'TST-YANMED', 'Bidang Pelayanan Medik'),
+  ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000d1', 'bagian_bidang', 'TST-UMUM', 'Bagian Umum');
 insert into public.units (id, parent_id, level, code, name) values
-  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'instalasi', 'IGD', 'Instalasi Gawat Darurat');
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000b1', 'instalasi', 'TST-IGD', 'Instalasi Gawat Darurat');
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'admin@rs.test',  '{"full_name":"Admin Pusat","unit_id":"00000000-0000-0000-0000-0000000000d1"}'),
@@ -28,24 +28,24 @@ insert into public.user_roles (user_id, role_code, granted_by) values
 
 -- ---------------------------------------------------------------- hierarki
 select is(
-  (select path from public.units where code = 'IGD'),
+  (select path from public.units where code = 'TST-IGD'),
   array['00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1']::uuid[],
   'path unit berisi seluruh leluhur'
 );
 
 select throws_ok(
-  $$ update public.units set parent_id = '00000000-0000-0000-0000-0000000000a1' where code = 'YANMED' $$,
+  $$ update public.units set parent_id = '00000000-0000-0000-0000-0000000000a1' where code = 'TST-YANMED' $$,
   '23514', null,
   'hierarki melingkar ditolak'
 );
 
-update public.units set parent_id = '00000000-0000-0000-0000-0000000000b2' where code = 'YANMED';
+update public.units set parent_id = '00000000-0000-0000-0000-0000000000b2' where code = 'TST-YANMED';
 select is(
-  (select path from public.units where code = 'IGD'),
+  (select path from public.units where code = 'TST-IGD'),
   array['00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000a1']::uuid[],
   'memindah unit memperbarui path turunannya'
 );
-update public.units set parent_id = '00000000-0000-0000-0000-0000000000d1' where code = 'YANMED';
+update public.units set parent_id = '00000000-0000-0000-0000-0000000000d1' where code = 'TST-YANMED';
 
 select is(
   (select full_name from public.profiles where id = '22222222-2222-2222-2222-222222222222'),
@@ -71,7 +71,7 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","aal":"aal1"}', true);
 
-select is((select count(*)::int from public.units), 4, 'pengguna aktif dapat membaca daftar unit');
+select is((select count(*)::int from public.units where code like 'TST-%'), 4, 'pengguna aktif dapat membaca daftar unit');
 select is((select count(*)::int from public.user_roles), 0, 'pengguna biasa tidak melihat peran orang lain');
 select throws_ok(
   $$ insert into public.user_roles (user_id, role_code, granted_by) values
