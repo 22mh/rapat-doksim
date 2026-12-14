@@ -13,7 +13,9 @@ export function ForgotForm() {
     setPending(true);
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     // Selalu tampilkan pesan yang sama agar tidak membocorkan email mana yang terdaftar.
-    await createClient().auth.resetPasswordForEmail(email);
+    await createClient().auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/konfirmasi?type=recovery`,
+    });
     setSent(true);
     setPending(false);
   }

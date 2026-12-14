@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthLinkHandler } from "@/components/auth-link-handler";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -12,7 +13,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className="h-full">
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <AuthLinkHandler />
+        {children}
+      </body>
     </html>
   );
 }

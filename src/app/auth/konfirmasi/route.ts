@@ -14,6 +14,17 @@ export async function GET(request: NextRequest) {
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
 
+  // Alur PKCE (mis. lupa kata sandi dari aplikasi): Supabase mengirim ?code=…
+  const code = url.searchParams.get("code");
+  if (code) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const next = type === "invite" || type === "recovery" ? "/auth/atur-sandi" : safeNextPath(url.searchParams.get("lanjut"));
+      return NextResponse.redirect(new URL(next, request.url));
+    }
+  }
+
   if (tokenHash && type && TYPES.has(type)) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
