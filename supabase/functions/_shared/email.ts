@@ -66,12 +66,13 @@ export function renderNotificationEmail(
   appOrigin: string,
 ): Omit<EmailMessage, "to"> {
   const url = n.link && appOrigin ? `${appOrigin}${n.link}` : null;
+  const action = n.link?.startsWith("/hadir/") ? "Isi daftar hadir" : "Buka di aplikasi";
   const footer = "Email ini dikirim otomatis oleh aplikasi Dokumentasi Rapat. Mohon tidak membalas email ini.";
-  const text = [n.body, url ? `\nBuka di aplikasi: ${url}` : "", `\n--\n${footer}`].join("\n");
+  const text = [n.body, url ? `\n${action}: ${url}` : "", `\n--\n${footer}`].join("\n");
   const html = `<!doctype html><html lang="id"><body style="font-family:Arial,sans-serif;color:#0f172a;line-height:1.5">
 <h2 style="font-size:18px;margin:0 0 12px">${escapeHtml(n.title)}</h2>
 <p style="white-space:pre-line;margin:0 0 16px">${escapeHtml(n.body)}</p>
-${url ? `<p><a href="${escapeHtml(url)}" style="background:#1d5fb8;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Buka di aplikasi</a></p>` : ""}
+${url ? `<p><a href="${escapeHtml(url)}" style="background:#1d5fb8;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${action}</a></p>` : ""}
 <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px">
 <p style="font-size:12px;color:#64748b">${escapeHtml(footer)}</p>
 </body></html>`;
