@@ -36,3 +36,7 @@ content_path = "./supabase/templates/recovery.html"
 
 [functions.admin-users]
 verify_jwt = true
+
+[functions.notify-dispatch]
+# Diperiksa di dalam fungsi: JWT pengguna atau header x-cron-secret.
+verify_jwt = false

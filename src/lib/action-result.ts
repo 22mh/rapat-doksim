@@ -22,3 +22,10 @@ export function describeDbError(error: PgLikeError, fallback = "Terjadi kesalaha
       return fallback;
   }
 }
+
+/** Pesan dari RPC kita sudah berbahasa Indonesia; pesan bawaan Postgres diterjemahkan. */
+export function describeRpcError(error: PgLikeError, fallback?: string) {
+  const msg = error?.message ?? "";
+  const isPostgresDefault = /violates|duplicate key|permission denied|row-level security|invalid input/i.test(msg);
+  return msg && !isPostgresDefault ? msg : describeDbError(error, fallback);
+}

@@ -12,8 +12,8 @@ Rancangan lengkap (arsitektur, ERD, matriks RBAC/RLS, daftar halaman, rencana mo
 | Modul | Isi | Status |
 | --- | --- | --- |
 | 1. Fondasi | Unit, profil, peran, helper RLS, audit log berantai hash, login + MFA, manajemen unit/pengguna, halaman audit | Selesai |
-| 2. Rapat dan undangan | Penomoran, wizard, kalender, undangan email | Berikutnya |
-| 3. Absensi | Absensi internal, link bertoken eksternal, penetapan Pimpinan Rapat | |
+| 2. Rapat dan undangan | Penomoran otomatis, wizard buat/ubah, daftar + kalender, detail, undangan, notifikasi in-app + email, tunda/batal, pengingat H-1 | Selesai |
+| 3. Absensi | | Berikutnya |
 | 4. Notulen, lampiran, foto | Editor template, berkas, checklist kelengkapan | |
 | 5. Pengesahan dan e-sign | Approval, PDF final, hash, adapter e-sign | |
 | 6. Tindak lanjut dan AI | Papan tindak lanjut, AI via Edge Function, berita acara | |
@@ -90,7 +90,12 @@ Skrip ini memuat stub minimal objek Supabase (`supabase/local-test/supabase_stub
 3. Deploy Edge Functions dan atur secret:
    ```bash
    supabase functions deploy admin-users
+   supabase functions deploy notify-dispatch --no-verify-jwt
    supabase secrets set APP_ORIGIN=https://<domain-aplikasi>
+   # Email notifikasi (undangan, pengingat). "log" = tidak mengirim, hanya mencatat.
+   supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=<kunci> EMAIL_FROM="Dokumentasi Rapat <rapat@domain>"
+   # Secret acak >= 32 karakter untuk job terjadwal pengirim email
+   supabase secrets set CRON_SECRET=$(openssl rand -hex 32)
    ```
 4. Di dashboard **Authentication**:
    - *Sign In / Providers*: matikan **Allow new users to sign up**; panjang kata sandi minimal 12.
@@ -98,7 +103,21 @@ Skrip ini memuat stub minimal objek Supabase (`supabase/local-test/supabase_stub
    - *URL Configuration*: isi **Site URL** dengan domain aplikasi dan tambahkan `https://<domain-aplikasi>/**` ke Redirect URLs.
    - *Email Templates*: salin isi `supabase/templates/invite.html` ke template **Invite user** dan `recovery.html` ke **Reset password** (tautan memakai `token_hash` agar bekerja dengan sesi server).
    - *SMTP Settings*: isi SMTP institusi atau penyedia email (wajib untuk produksi).
-5. (Opsional) Isi contoh unit: jalankan `supabase/seed.sql` di SQL Editor.
+5. Jadwalkan pengirim email tiap 5 menit (Database > Extensions: aktifkan `pg_net`), di SQL Editor:
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/notify-dispatch', 'notify_dispatch_url');
+   select vault.create_secret('<nilai CRON_SECRET>', 'cron_secret');
+   select cron.schedule('kirim-email-notifikasi', '*/5 * * * *', $$
+     select net.http_post(
+       url := (select decrypted_secret from vault.decrypted_secrets where name = 'notify_dispatch_url'),
+       headers := jsonb_build_object(
+         'Content-Type', 'application/json',
+         'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret')),
+       body := '{}'::jsonb)
+   $$);
+   ```
+   Pengingat rapat H-1 (07.00 WIB) dijadwalkan otomatis oleh migrasi bila `pg_cron` tersedia.
+6. (Opsional) Isi contoh unit: jalankan `supabase/seed.sql` di SQL Editor.
 
 ### 2. Admin Pusat pertama
 
