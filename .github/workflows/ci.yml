@@ -45,4 +45,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/*/index.ts
+      # Jalankan dari folder functions agar Deno memakai deno.json di sana,
+      # bukan package.json/node_modules milik Next.js di root.
+      - run: deno check */index.ts
+        working-directory: supabase/functions
