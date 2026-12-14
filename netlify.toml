@@ -2,6 +2,11 @@
   command = "npm run build"
   publish = ".next"
 
+# Runtime Next.js untuk Netlify (SSR, proxy, server actions). Tanpa plugin ini Netlify
+# hanya menerbitkan berkas statis dan semua halaman dinamis menjadi 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"

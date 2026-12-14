@@ -14,7 +14,7 @@ export function LoginForm() {
     params.get("nonaktif")
       ? "Akun Anda nonaktif. Hubungi Admin Pusat."
       : params.get("tautan")
-        ? "Tautan tidak valid atau sudah kedaluwarsa."
+        ? "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru lewat \"Lupa kata sandi\"."
         : null,
   );
   const [pending, setPending] = useState(false);
