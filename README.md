@@ -13,7 +13,7 @@ Rancangan lengkap (arsitektur, ERD, matriks RBAC/RLS, daftar halaman, rencana mo
 | --- | --- | --- |
 | 1. Fondasi | Unit, profil, peran, helper RLS, audit log berantai hash, login + MFA, manajemen unit/pengguna, halaman audit | Selesai |
 | 2. Rapat dan undangan | Penomoran otomatis, wizard buat/ubah, daftar + kalender, detail, undangan, notifikasi in-app + email, tunda/batal, pengingat H-1 | Selesai |
-| 3. Absensi | | Berikutnya |
+| 3. Absensi | Absensi internal, link bertoken eksternal, penetapan Pimpinan Rapat | Berikutnya |
 | 4. Notulen, lampiran, foto | Editor template, berkas, checklist kelengkapan | |
 | 5. Pengesahan dan e-sign | Approval, PDF final, hash, adapter e-sign | |
 | 6. Tindak lanjut dan AI | Papan tindak lanjut, AI via Edge Function, berita acara | |
