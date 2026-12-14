@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SideNav } from "@/components/side-nav";
 import { ROLE_LABELS, getAccess, hasRole } from "@/lib/access";
+import { createClient } from "@/lib/supabase/server";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -16,6 +17,12 @@ async function Shell({ children }: { children: React.ReactNode }) {
   if (!access) redirect("/masuk");
   if (!access.is_active) redirect("/masuk?nonaktif=1");
   if (access.mfa_required && access.aal !== "aal2") redirect("/masuk/mfa");
+
+  const supabase = await createClient();
+  const { count: unread } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .is("read_at", null);
 
   const showAdmin = hasRole(access, "admin_pusat");
   const showAudit = showAdmin || hasRole(access, "simrs");
@@ -32,7 +39,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             <p className="text-xs text-slate-500">{access.unit_name ?? "Unit belum diatur"}</p>
           </div>
         </div>
-        <SideNav showAdmin={showAdmin} showAudit={showAudit} />
+        <SideNav showAdmin={showAdmin} showAudit={showAudit} unread={unread ?? 0} />
         <div className="border-t border-slate-200 px-5 py-4">
           <p className="truncate text-sm font-medium">{access.full_name}</p>
           <p className="truncate text-xs text-slate-500">
