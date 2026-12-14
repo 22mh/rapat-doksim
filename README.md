@@ -14,8 +14,8 @@ Rancangan lengkap (arsitektur, ERD, matriks RBAC/RLS, daftar halaman, rencana mo
 | 1. Fondasi | Unit, profil, peran, helper RLS, audit log berantai hash, login + MFA, manajemen unit/pengguna, halaman audit | Selesai |
 | 2. Rapat dan undangan | Penomoran otomatis, wizard buat/ubah, daftar + kalender, detail, undangan, notifikasi in-app + email, tunda/batal, pengingat H-1 | Selesai |
 | 3. Absensi | Tombol hadir, izin, catat manual, link/QR bertoken + link pribadi via email untuk peserta eksternal, tutup absensi (manual + otomatis), penetapan Pimpinan Rapat | Selesai |
-| 4. Notulen, lampiran, foto | Editor template, berkas, checklist kelengkapan | Berikutnya |
-| 5. Pengesahan dan e-sign | Approval, PDF final, hash, adapter e-sign | |
+| 4. Notulen, lampiran, foto | Editor per agenda dengan simpan otomatis, versi, pengajuan ke Pimpinan Rapat, berkas via signed URL, foto wajib + pengecualian, kelengkapan | Selesai |
+| 5. Pengesahan dan e-sign | Approval, PDF final, hash, adapter e-sign | Berikutnya |
 | 6. Tindak lanjut dan AI | Papan tindak lanjut, AI via Edge Function, berita acara | |
 | 7. Dashboard, laporan, ekspor | Agregat, ekspor PDF/DOCX/XLSX/PPTX, izin akses | |
 | 8. Retensi dan operasi | Pemusnahan empat mata, backup, uji restore, dokumentasi | |
@@ -93,6 +93,7 @@ Skrip ini memuat stub minimal objek Supabase (`supabase/local-test/supabase_stub
    supabase functions deploy admin-users
    supabase functions deploy notify-dispatch --no-verify-jwt
    supabase functions deploy attendance-public --no-verify-jwt
+   supabase functions deploy files
    supabase secrets set APP_ORIGIN=https://<domain-aplikasi>
    # Email notifikasi (undangan, pengingat). "log" = tidak mengirim, hanya mencatat.
    supabase secrets set EMAIL_PROVIDER=resend RESEND_API_KEY=<kunci> EMAIL_FROM="Dokumentasi Rapat <rapat@domain>"
@@ -157,4 +158,11 @@ Admin pertama dibuat manual satu kali:
 - **Penetapan Pimpinan Rapat** saat absensi ditutup: (1) peserta hadir yang ditandai *Pimpinan Rapat* di wizard; (2) bila tidak ada, peserta hadir dari unit berlevel tertinggi; (3) bila masih lebih dari satu, penyelenggara memilih.
 - **Penutupan otomatis** berjalan tiap 15 menit lewat pg_cron (`tutup-absensi-otomatis`). Bila pimpinan tidak dapat ditetapkan otomatis, penyelenggara dan notulis mendapat notifikasi untuk menutup secara manual.
 - Tanda tangan peserta eksternal sementara disimpan sebagai PNG di kolom `attendance.signature_data` (maks ±150 KB) dan akan dipindah ke Storage privat pada modul 4.
+
+## Notulen dan berkas (modul 4)
+
+- **Hak baca notulen** (`private.can_view_minutes`): Admin Pusat, inti rapat (penyelenggara, notulis, pimpinan), anggota unit induk penyelenggara (termasuk notulen rahasia), dan untuk notulen terbuka juga anggota unit penyelenggara serta peserta dari unit mana pun. Pengguna lain dapat meminta izin `lihat_notulen` yang diputuskan Admin Pusat (halaman persetujuan izin ada di modul 7).
+- **Simpan otomatis** tiap 2 detik setelah berhenti mengetik, dengan pengecekan versi agar dua orang tidak saling menimpa. Audit log mencatat hash isi, bukan isi penuh; isi lengkap tersimpan sebagai versi setiap kali diajukan (`minutes_versions`, tidak dapat diubah).
+- **Berkas** ada di bucket privat `dokumen-rapat` (`{meeting_id}/{jenis}/{id}`) tanpa policy untuk klien. Edge Function `files` menerbitkan signed upload URL setelah izin dicek, lalu memverifikasi isi berkas (tanda tangan biner, bukan sekadar ekstensi), menghitung SHA-256, dan menerbitkan signed URL unduhan 5 menit yang dicatat di audit (`view`/`download`).
+- **Foto wajib**: notulen tidak dapat diajukan tanpa minimal satu foto, kecuali Admin Pusat (dengan MFA) memberi pengecualian beralasan.
 

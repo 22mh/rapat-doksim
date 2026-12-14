@@ -37,6 +37,9 @@ content_path = "./supabase/templates/recovery.html"
 [functions.admin-users]
 verify_jwt = true
 
+[functions.files]
+verify_jwt = true
+
 [functions.attendance-public]
 # Form publik /hadir/{token}: tanpa login; token divalidasi di database.
 verify_jwt = false

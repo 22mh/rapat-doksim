@@ -41,11 +41,32 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
   const showAttendance = !["draf", "ditunda", "dibatalkan"].includes(meeting.status);
   const chairName = meeting.participants.find((p) => p.user_id === meeting.chair_id)?.profile?.full_name;
 
+  const { data: completenessData } = await supabase.rpc("meeting_completeness", { p_meeting: id });
+  const completeness = (completenessData ?? {}) as {
+    foto?: boolean;
+    foto_dikecualikan?: boolean;
+    notulen?: string;
+    notulen_final?: boolean;
+  };
+  const minutesLabel: Record<string, string> = {
+    belum: "belum ditulis",
+    draf: "draf",
+    diajukan: "menunggu pengesahan",
+    revisi: "perlu revisi",
+    disahkan: "disahkan",
+  };
+
   const checklist: { label: string; done: boolean; note?: string }[] = [
     { label: "Undangan terkirim", done: invited },
     { label: "Daftar hadir ditutup", done: meeting.attendance_closed_at !== null },
-    { label: "Foto kegiatan", done: false, note: "modul notulen" },
-    { label: "Notulen final disahkan", done: false, note: "modul pengesahan" },
+    {
+      label: completeness.foto_dikecualikan ? "Foto kegiatan (dikecualikan)" : "Foto kegiatan",
+      done: completeness.foto === true,
+    },
+    {
+      label: `Notulen disahkan${completeness.notulen && !completeness.notulen_final ? ` (${minutesLabel[completeness.notulen] ?? completeness.notulen})` : ""}`,
+      done: completeness.notulen_final === true,
+    },
     { label: "Tindak lanjut tercatat", done: false, note: "modul tindak lanjut" },
     { label: "Berita acara", done: false, note: "modul tindak lanjut" },
   ];
@@ -76,6 +97,14 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
               Absensi
             </Link>
           )}
+          {showAttendance && (
+            <Link href={`/rapat/${id}/notulen`} className="btn-secondary">
+              Notulen
+            </Link>
+          )}
+          <Link href={`/rapat/${id}/berkas`} className="btn-secondary">
+            Lampiran dan foto
+          </Link>
           {manage && editable && (
             <Link href={`/rapat/${id}/ubah`} className="btn-secondary">
               Ubah rapat
