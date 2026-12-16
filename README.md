@@ -104,7 +104,7 @@ Skrip ini memuat stub minimal objek Supabase (`supabase/local-test/supabase_stub
    - *Sign In / Providers*: matikan **Allow new users to sign up**; panjang kata sandi minimal 12.
    - *Multi-Factor*: aktifkan **TOTP**.
    - *URL Configuration*: isi **Site URL** dengan domain aplikasi dan tambahkan `https://<domain-aplikasi>/**` ke Redirect URLs.
-   - *Email Templates*: salin isi `supabase/templates/invite.html` ke template **Invite user** dan `recovery.html` ke **Reset password** (tautan memakai `token_hash` agar bekerja dengan sesi server).
+   - *Email Templates*: salin isi `supabase/templates/invite.html` ke template **Invite user** dan `recovery.html` ke **Reset password**, dan `magic_link.html` ke **Magic link** (tautan memakai `token_hash` agar bekerja dengan sesi server).
    - *SMTP Settings*: isi SMTP institusi atau penyedia email (wajib untuk produksi).
 5. Jadwalkan pengirim email tiap 5 menit (Database > Extensions: aktifkan `pg_net`), di SQL Editor:
    ```sql

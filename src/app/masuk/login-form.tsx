@@ -13,8 +13,10 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(
     params.get("nonaktif")
       ? "Akun Anda nonaktif. Hubungi Admin Pusat."
-      : params.get("tautan")
-        ? "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru lewat \"Lupa kata sandi\"."
+      : params.get("tautan") === "browser-lain"
+        ? "Tautan harus dibuka di browser yang sama dengan tempat Anda memintanya. Minta tautan baru dari browser ini."
+        : params.get("tautan")
+          ? "Tautan tidak valid atau sudah kedaluwarsa. Minta tautan baru lewat \"Lupa kata sandi\"."
         : null,
   );
   const [pending, setPending] = useState(false);
