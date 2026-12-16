@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { BrandLogos } from "@/components/brand";
 import { SideNav } from "@/components/side-nav";
 import { ROLE_LABELS, getAccess, hasRole } from "@/lib/access";
 import { createClient } from "@/lib/supabase/server";
@@ -30,12 +31,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-            DR
-          </div>
-          <div className="leading-tight">
-            <p className="text-sm font-semibold">Dokumentasi Rapat</p>
+        <div className="border-b border-slate-200 px-5 py-4">
+          <BrandLogos size="sm" />
+          <div className="mt-3 leading-tight">
+            <p className="text-sm font-semibold text-brand-700">Dokumentasi Rapat</p>
             <p className="text-xs text-slate-500">{access.unit_name ?? "Unit belum diatur"}</p>
           </div>
         </div>
@@ -52,7 +51,19 @@ async function Shell({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="h-1 bg-gradient-to-r from-brand-700 via-brand-600 to-accent-500" aria-hidden="true" />
+        {/* Bilah atas untuk layar kecil, tempat sidebar disembunyikan */}
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+          <BrandLogos size="sm" />
+          <form action="/auth/keluar" method="post">
+            <button type="submit" className="text-sm font-medium text-brand-700">
+              Keluar
+            </button>
+          </form>
+        </header>
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+      </div>
     </div>
   );
 }

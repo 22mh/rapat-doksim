@@ -2,11 +2,13 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-600: #1d5fb8;
-  --color-brand-700: #184d96;
-  --color-brand-900: #0f2f5c;
+  /* Warna identitas RSWN: merah marun (logo), merah, dan jingga. */
+  --color-brand-50: #fbf2f2;
+  --color-brand-100: #f6dfe0;
+  --color-brand-600: #9b2f35;
+  --color-brand-700: #852b30;
+  --color-brand-900: #4f181c;
+  --color-accent-500: #f09b31;
 }
 
 body {
