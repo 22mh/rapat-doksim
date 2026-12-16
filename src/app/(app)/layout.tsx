@@ -44,6 +44,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
           <p className="truncate text-xs text-slate-500">
             {access.roles.map((r) => ROLE_LABELS[r.role]).join(", ") || "Belum ada peran"}
           </p>
+          <a href="/auth/atur-sandi" className="mt-3 block text-sm font-medium text-brand-700 hover:underline">
+            Ganti kata sandi
+          </a>
           <form action="/auth/keluar" method="post" className="mt-3">
             <button type="submit" className="btn-secondary w-full">
               Keluar
@@ -56,11 +59,16 @@ async function Shell({ children }: { children: React.ReactNode }) {
         {/* Bilah atas untuk layar kecil, tempat sidebar disembunyikan */}
         <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
           <BrandLogos size="sm" />
-          <form action="/auth/keluar" method="post">
-            <button type="submit" className="text-sm font-medium text-brand-700">
-              Keluar
-            </button>
-          </form>
+          <div className="flex items-center gap-4">
+            <a href="/auth/atur-sandi" className="text-sm font-medium text-brand-700">
+              Ganti sandi
+            </a>
+            <form action="/auth/keluar" method="post">
+              <button type="submit" className="text-sm font-medium text-brand-700">
+                Keluar
+              </button>
+            </form>
+          </div>
         </header>
         <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
       </div>
