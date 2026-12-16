@@ -20,7 +20,13 @@ export function SetPasswordForm() {
     const { error: updateError } = await createClient().auth.updateUser({ password });
     if (updateError) {
       setPending(false);
-      setError("Gagal menyimpan. Tautan mungkin sudah kedaluwarsa; minta tautan baru.");
+      setError(
+        updateError.code === "same_password"
+          ? "Kata sandi baru harus berbeda dari kata sandi lama."
+          : updateError.code === "weak_password"
+            ? "Kata sandi terlalu lemah. Gunakan campuran huruf besar, huruf kecil, angka, dan simbol."
+            : "Gagal menyimpan. Sesi Anda mungkin sudah berakhir; silakan masuk lagi lalu ulangi.",
+      );
       return;
     }
     router.replace("/");
