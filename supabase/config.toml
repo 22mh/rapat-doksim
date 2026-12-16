@@ -30,6 +30,10 @@ enable_confirmations = true
 subject = "Undangan akun Dokumentasi Rapat"
 content_path = "./supabase/templates/invite.html"
 
+[auth.email.template.magic_link]
+subject = "Tautan masuk Dokumentasi Rapat"
+content_path = "./supabase/templates/magic_link.html"
+
 [auth.email.template.recovery]
 subject = "Atur ulang kata sandi Dokumentasi Rapat"
 content_path = "./supabase/templates/recovery.html"
