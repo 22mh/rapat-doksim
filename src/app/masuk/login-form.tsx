@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { safeNextPath } from "@/lib/safe-next";
+import { sendMagicLink } from "./actions";
 
 export function LoginForm() {
   const router = useRouter();
@@ -30,13 +31,7 @@ export function LoginForm() {
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     // Hanya akun yang sudah ada (shouldCreateUser: false). Pesan selalu sama agar tidak
     // membocorkan email mana yang terdaftar. MFA tetap ditegakkan setelah tautan dibuka.
-    await createClient().auth.signInWithOtp({
-      email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${window.location.origin}/auth/konfirmasi?type=magiclink&lanjut=${encodeURIComponent(next)}`,
-      },
-    });
+    await sendMagicLink(email, next);
     setLinkSent(true);
     setPending(false);
   }
@@ -76,8 +71,8 @@ export function LoginForm() {
       return (
         <div className="space-y-4 text-sm text-slate-700">
           <p>
-            Jika email terdaftar, tautan masuk sudah dikirim. Buka tautan itu di browser yang sama dalam
-            1 jam. Admin Pusat dan Petugas SIMRS tetap diminta kode verifikasi dua langkah.
+            Jika email terdaftar, tautan masuk sudah dikirim. Buka tautan itu dalam 1 jam, boleh dari
+            browser atau perangkat mana pun. Admin Pusat dan Petugas SIMRS tetap diminta kode verifikasi dua langkah.
           </p>
           <button
             type="button"

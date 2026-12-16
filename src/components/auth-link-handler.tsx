@@ -26,14 +26,25 @@ export function AuthLinkHandler() {
 
     const type = params.get("type");
     history.replaceState(null, "", window.location.pathname + window.location.search);
-    createClient()
-      .auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
-      .then(({ error }) => {
+    const supabase = createClient();
+    supabase.auth
+      .setSession({ access_token: accessToken, refresh_token: refreshToken })
+      .then(async ({ error }) => {
         if (error) {
           window.location.replace("/masuk?tautan=tidak-valid");
           return;
         }
-        window.location.replace(type === "invite" || type === "recovery" ? "/auth/atur-sandi" : "/");
+        if (type === "invite" || type === "recovery") {
+          window.location.replace("/auth/atur-sandi");
+          return;
+        }
+        // Masuk lewat tautan email: minta MFA bila faktor sudah terpasang; layout aplikasi juga
+        // mewajibkan MFA untuk Admin Pusat/SIMRS yang belum memasangnya.
+        await supabase.rpc("log_auth_event", { p_action: "login" });
+        const next = window.location.pathname.startsWith("/masuk") ? "/" : window.location.pathname;
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        const needsMfa = aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+        window.location.replace(needsMfa ? `/masuk/mfa?lanjut=${encodeURIComponent(next)}` : next);
       });
   }, []);
 

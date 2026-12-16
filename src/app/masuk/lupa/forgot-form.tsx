@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { sendPasswordReset } from "../actions";
 
 export function ForgotForm() {
   const [sent, setSent] = useState(false);
@@ -13,9 +13,7 @@ export function ForgotForm() {
     setPending(true);
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     // Selalu tampilkan pesan yang sama agar tidak membocorkan email mana yang terdaftar.
-    await createClient().auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/konfirmasi?type=recovery`,
-    });
+    await sendPasswordReset(email);
     setSent(true);
     setPending(false);
   }
