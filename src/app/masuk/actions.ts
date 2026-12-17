@@ -39,9 +39,17 @@ export async function sendMagicLink(email: string, next: string | null): Promise
   });
 }
 
-export async function sendPasswordReset(email: string): Promise<void> {
+export type ResetStatus = "terkirim" | "dibatasi" | "tidak_valid";
+
+/**
+ * Hasil hanya membedakan batas kirim email (berlaku untuk semua alamat, jadi tidak
+ * membocorkan akun) dari selebihnya; email terdaftar atau tidak tetap dijawab sama.
+ */
+export async function sendPasswordReset(email: string): Promise<ResetStatus> {
   const clean = email.trim().toLowerCase();
-  if (!EMAIL.test(clean)) return;
+  if (!EMAIL.test(clean)) return "tidak_valid";
   const origin = await appOrigin();
-  await otpClient().auth.resetPasswordForEmail(clean, { redirectTo: `${origin}/auth/atur-sandi` });
+  const { error } = await otpClient().auth.resetPasswordForEmail(clean, { redirectTo: `${origin}/auth/atur-sandi` });
+  if (error && (error.status === 429 || error.code === "over_email_send_rate_limit")) return "dibatasi";
+  return "terkirim";
 }
