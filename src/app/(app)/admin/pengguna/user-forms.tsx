@@ -2,7 +2,15 @@
 
 import { useActionState } from "react";
 import { FormMessage } from "@/components/form-message";
-import { grantRole, inviteUser, resetMfa, setUserActive, updateProfile } from "./actions";
+import {
+  approveAccountRequest,
+  grantRole,
+  inviteUser,
+  rejectAccountRequest,
+  resetMfa,
+  setUserActive,
+  updateProfile,
+} from "./actions";
 
 export type UnitOption = { id: string; label: string };
 export type RoleOption = { code: string; name: string };
@@ -227,6 +235,101 @@ export function AccountActions({ userId, active }: { userId: string; active: boo
       </div>
       <FormMessage state={activeState} />
       <FormMessage state={mfaState} />
+    </div>
+  );
+}
+
+export type AccountRequest = {
+  id: string;
+  email: string;
+  full_name: string;
+  nip: string | null;
+  jabatan: string | null;
+  phone: string | null;
+  unit_id: string | null;
+  note: string | null;
+  created_at: string;
+};
+
+export function AccountRequestCard({
+  request,
+  unitLabel,
+  units,
+  roles,
+}: {
+  request: AccountRequest;
+  unitLabel: string;
+  units: UnitOption[];
+  roles: RoleOption[];
+}) {
+  const [approveState, approveAction, approvePending] = useActionState(approveAccountRequest, null);
+  const [rejectState, rejectAction, rejectPending] = useActionState(rejectAccountRequest, null);
+  const p = `ar-${request.id}`;
+  const done = approveState?.ok || rejectState?.ok;
+  return (
+    <div className="rounded-lg border border-amber-200 bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-medium">{request.full_name}</p>
+          <p className="text-sm text-slate-600">{request.email}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {[request.jabatan, request.nip && `NIP ${request.nip}`, request.phone, unitLabel].filter(Boolean).join(" · ")}
+          </p>
+          {request.note && <p className="mt-1 text-sm text-slate-700">“{request.note}”</p>}
+        </div>
+        <p className="text-xs text-slate-400">
+          {new Date(request.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+        </p>
+      </div>
+      {done ? (
+        <div className="mt-3">
+          <FormMessage state={approveState?.ok ? approveState : rejectState} />
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_16rem]">
+          <form action={approveAction} className="space-y-2">
+            <input type="hidden" name="request_id" value={request.id} />
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <label htmlFor={`${p}-unit`} className="label">
+                  Unit
+                </label>
+                <UnitSelect id={`${p}-unit`} units={units} defaultValue={request.unit_id} emptyLabel="Pilih unit…" />
+              </div>
+              <div>
+                <label htmlFor={`${p}-role`} className="label">
+                  Peran awal
+                </label>
+                <select id={`${p}-role`} name="role" defaultValue="peserta" className="input">
+                  <option value="">(Tanpa peran)</option>
+                  {roles
+                    .filter((r) => !GLOBAL_ROLES.has(r.code))
+                    .map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </div>
+            <FormMessage state={approveState} />
+            <button type="submit" disabled={approvePending} className="btn-primary">
+              {approvePending ? "Memproses…" : "Setujui dan kirim undangan"}
+            </button>
+          </form>
+          <form action={rejectAction} className="space-y-2">
+            <input type="hidden" name="request_id" value={request.id} />
+            <label htmlFor={`${p}-note`} className="label">
+              Alasan penolakan
+            </label>
+            <input id={`${p}-note`} name="note" maxLength={500} required className="input" />
+            <FormMessage state={rejectState} />
+            <button type="submit" disabled={rejectPending} className="btn-secondary">
+              {rejectPending ? "Memproses…" : "Tolak"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
