@@ -2,7 +2,7 @@
 // Dipanggil oleh aplikasi setelah mengantrekan undangan (JWT pengguna) dan oleh pg_cron
 // (header x-cron-secret = secret CRON_SECRET). Pemanggil tidak dapat memilih penerima:
 // fungsi hanya memproses antrean yang sudah dibuat database.
-import { adminClient, userClient } from "../_shared/clients.ts";
+import { adminClient, callerClaims } from "../_shared/clients.ts";
 import { createEmailSender, renderNotificationEmail } from "../_shared/email.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
 
@@ -19,8 +19,8 @@ Deno.serve(async (req) => {
   // Wajib pengguna yang masuk, atau job pg_cron dengan secret bersama.
   const cronOk = CRON_SECRET.length >= 32 && req.headers.get("x-cron-secret") === CRON_SECRET;
   if (!cronOk) {
-    const { data: claims } = await userClient(req).auth.getClaims();
-    if (claims?.claims?.role !== "authenticated") return fail("Belum masuk", 401);
+    const claims = await callerClaims(req);
+    if (claims?.role !== "authenticated") return fail("Belum masuk", 401);
   }
 
   const admin = adminClient();

@@ -3,7 +3,7 @@
 //   complete -> unduh objek, cocokkan isi dengan jenis MIME, hitung SHA-256, aktifkan
 //   urls     -> cek izin + catat audit per berkas (atas nama pengguna), terbitkan signed URL 5 menit
 // Klien tidak pernah mendapat akses langsung ke bucket.
-import { adminClient, userClient } from "../_shared/clients.ts";
+import { adminClient, callerClaims, userClient } from "../_shared/clients.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
 
 const BUCKET = "dokumen-rapat";
@@ -41,9 +41,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail("Metode tidak didukung", 405);
 
   const user = userClient(req);
-  const { data: claims } = await user.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (!userId || claims?.claims?.role !== "authenticated") return fail("Belum masuk", 401);
+  const claims = await callerClaims(req);
+  const userId = claims?.sub as string | undefined;
+  if (!userId || claims?.role !== "authenticated") return fail("Belum masuk", 401);
 
   let body: Record<string, unknown>;
   try {
