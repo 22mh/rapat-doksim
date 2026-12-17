@@ -8,10 +8,10 @@ type Item = { href: string; label: string; soon?: boolean; badge?: number };
 const MAIN: Item[] = [
   { href: "/", label: "Dashboard" },
   { href: "/rapat", label: "Rapat" },
-  { href: "/persetujuan", label: "Persetujuan", soon: true },
-  { href: "/tindak-lanjut", label: "Tindak lanjut", soon: true },
-  { href: "/arsip", label: "Arsip", soon: true },
-  { href: "/laporan", label: "Laporan", soon: true },
+  { href: "/persetujuan", label: "Persetujuan" },
+  { href: "/tindak-lanjut", label: "Tindak lanjut" },
+  { href: "/arsip", label: "Arsip" },
+  { href: "/laporan", label: "Laporan" },
 ];
 
 export function SideNav({
