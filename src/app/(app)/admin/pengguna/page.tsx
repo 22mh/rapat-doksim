@@ -154,7 +154,7 @@ async function UserList() {
                   <GrantRoleForm userId={user.id} units={unitOptions} roles={roles.data ?? []} />
                   <div>
                     <h3 className="mb-2 text-sm font-semibold">Akun</h3>
-                    <AccountActions userId={user.id} active={user.is_active} />
+                    <AccountActions userId={user.id} active={user.is_active} phone={user.phone} />
                   </div>
                 </section>
               </div>

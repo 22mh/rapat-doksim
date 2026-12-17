@@ -9,6 +9,9 @@ const GLOBAL = new Set(["admin_pusat", "simrs"]);
 
 type InvokeResult = { ok: true; message: string; data: Record<string, unknown> | null } | { ok: false; message: string };
 
+const LINK_ONLY_MESSAGE =
+  "Akun dibuat, tetapi email undangan tertahan batas kirim. Kirim tautan di bawah ke pengguna (mis. lewat WhatsApp) agar ia mengatur kata sandi.";
+
 async function invokeAdminUsers(body: Record<string, unknown>): Promise<InvokeResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke("admin-users", { body });
@@ -39,9 +42,12 @@ export async function inviteUser(_prev: ActionResult, formData: FormData): Promi
     unit_id: unitId,
     roles: ROLES.has(role) ? [{ role, unit_id: GLOBAL.has(role) ? null : unitId }] : [],
   });
-  if (result?.ok) {
+  if (result.ok) {
     revalidatePath("/admin/pengguna");
-    return { ok: true, message: "Undangan akun terkirim ke email pengguna." };
+    const link = (result.data?.invite_link as string | null | undefined) ?? null;
+    return link
+      ? { ok: true, message: LINK_ONLY_MESSAGE, link }
+      : { ok: true, message: "Undangan akun terkirim ke email pengguna." };
   }
   return result;
 }
@@ -83,8 +89,11 @@ export async function approveAccountRequest(_prev: ActionResult, formData: FormD
     p_user_id: userId,
   });
   revalidatePath("/admin/pengguna");
-  if (error) return { ok: false, message: `Akun dibuat, tetapi status permohonan gagal diperbarui: ${describeRpcError(error)}` };
-  return { ok: true, message: `Disetujui. Undangan akun terkirim ke ${req.email}.` };
+  const link = (invited.data?.invite_link as string | null | undefined) ?? null;
+  if (error) return { ok: false, message: `Akun dibuat, tetapi status permohonan gagal diperbarui: ${describeRpcError(error)}`, link };
+  return link
+    ? { ok: true, message: LINK_ONLY_MESSAGE, link }
+    : { ok: true, message: `Disetujui. Undangan akun terkirim ke ${req.email}.` };
 }
 
 export async function rejectAccountRequest(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -164,4 +173,20 @@ export async function resetMfa(_prev: ActionResult, formData: FormData): Promise
   return result?.ok
     ? { ok: true, message: "MFA direset. Pengguna akan mendaftarkan ulang saat masuk." }
     : result;
+}
+
+/** Tautan atur ulang kata sandi tanpa email, untuk disampaikan Admin lewat WhatsApp. */
+export async function createRecoveryLink(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const result = await invokeAdminUsers({
+    action: "recovery_link",
+    user_id: String(formData.get("user_id") ?? ""),
+  });
+  if (!result.ok) return result;
+  const link = (result.data?.link as string | undefined) ?? null;
+  if (!link) return { ok: false, message: "Gagal membuat tautan." };
+  return {
+    ok: true,
+    message: "Tautan berlaku sekali pakai dan kedaluwarsa dalam 1 jam. Kirim hanya ke pemilik akun.",
+    link,
+  };
 }

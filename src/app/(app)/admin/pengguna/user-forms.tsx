@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { FormMessage } from "@/components/form-message";
+import { normalizeWa } from "@/app/(app)/rapat/[id]/undangan/wa-share";
 import {
   approveAccountRequest,
+  createRecoveryLink,
   grantRole,
   inviteUser,
   rejectAccountRequest,
@@ -16,6 +18,38 @@ export type UnitOption = { id: string; label: string };
 export type RoleOption = { code: string; name: string };
 
 const GLOBAL_ROLES = new Set(["admin_pusat", "simrs"]);
+
+/** Tautan sekali pakai untuk disampaikan Admin sendiri: salin atau kirim lewat WhatsApp. */
+function ShareLink({ link, phone, purpose }: { link: string; phone?: string | null; purpose: string }) {
+  const [copied, setCopied] = useState(false);
+  const wa = normalizeWa(phone);
+  const text = `${purpose}\n\n${link}\n\nTautan berlaku sekali pakai. Jangan bagikan ke orang lain.`;
+  return (
+    <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3">
+      <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} className="input text-xs" aria-label="Tautan" />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={async () => {
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+          }}
+        >
+          {copied ? "Tersalin" : "Salin tautan"}
+        </button>
+        <a
+          href={`https://wa.me/${wa ?? ""}?text=${encodeURIComponent(text)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn-secondary"
+        >
+          {wa ? "Kirim lewat WhatsApp" : "Bagikan ke WhatsApp"}
+        </a>
+      </div>
+    </div>
+  );
+}
 
 function UnitSelect({
   id,
@@ -93,6 +127,9 @@ export function InviteForm({ units, roles }: { units: UnitOption[]; roles: RoleO
         <p className="mt-1 text-xs text-slate-500">Peran unit berlaku pada unit yang dipilih di atas.</p>
       </div>
       <FormMessage state={state} />
+      {state?.link && (
+        <ShareLink link={state.link} purpose="Akun Dokumentasi Rapat RSWN Anda sudah dibuat. Buka tautan ini untuk mengatur kata sandi:" />
+      )}
       <button type="submit" disabled={pending} className="btn-primary w-full">
         {pending ? "Mengirim…" : "Kirim undangan akun"}
       </button>
@@ -206,9 +243,10 @@ export function GrantRoleForm({
   );
 }
 
-export function AccountActions({ userId, active }: { userId: string; active: boolean }) {
+export function AccountActions({ userId, active, phone }: { userId: string; active: boolean; phone?: string | null }) {
   const [activeState, activeAction, activePending] = useActionState(setUserActive, null);
   const [mfaState, mfaAction, mfaPending] = useActionState(resetMfa, null);
+  const [linkState, linkAction, linkPending] = useActionState(createRecoveryLink, null);
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
@@ -232,9 +270,23 @@ export function AccountActions({ userId, active }: { userId: string; active: boo
             Reset MFA
           </button>
         </form>
+        <form action={linkAction}>
+          <input type="hidden" name="user_id" value={userId} />
+          <button type="submit" disabled={linkPending} className="btn-secondary">
+            {linkPending ? "Membuat…" : "Tautan atur ulang sandi"}
+          </button>
+        </form>
       </div>
       <FormMessage state={activeState} />
       <FormMessage state={mfaState} />
+      <FormMessage state={linkState} />
+      {linkState?.link && (
+        <ShareLink
+          link={linkState.link}
+          phone={phone}
+          purpose="Tautan untuk mengatur ulang kata sandi akun Dokumentasi Rapat RSWN Anda:"
+        />
+      )}
     </div>
   );
 }
@@ -282,8 +334,15 @@ export function AccountRequestCard({
         </p>
       </div>
       {done ? (
-        <div className="mt-3">
+        <div className="mt-3 space-y-2">
           <FormMessage state={approveState?.ok ? approveState : rejectState} />
+          {approveState?.link && (
+            <ShareLink
+              link={approveState.link}
+              phone={request.phone}
+              purpose="Permohonan akun Dokumentasi Rapat RSWN Anda disetujui. Buka tautan ini untuk mengatur kata sandi:"
+            />
+          )}
         </div>
       ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_16rem]">
@@ -313,6 +372,7 @@ export function AccountRequestCard({
               </div>
             </div>
             <FormMessage state={approveState} />
+            {approveState?.link && <ShareLink link={approveState.link} phone={request.phone} purpose="Buka tautan ini untuk mengatur kata sandi akun Dokumentasi Rapat RSWN Anda:" />}
             <button type="submit" disabled={approvePending} className="btn-primary">
               {approvePending ? "Memproses…" : "Setujui dan kirim undangan"}
             </button>

@@ -1,4 +1,5 @@
-export type ActionResult = { ok: boolean; message: string } | null;
+/** link: tautan sekali pakai yang perlu disampaikan Admin sendiri (mis. lewat WhatsApp). */
+export type ActionResult = { ok: boolean; message: string; link?: string | null } | null;
 
 type PgLikeError = { code?: string; message?: string } | null | undefined;
 

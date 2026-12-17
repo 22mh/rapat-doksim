@@ -30,7 +30,17 @@ type Body =
       roles?: RoleInput[];
     }
   | { action: "set_active"; user_id: string; active: boolean }
-  | { action: "reset_mfa"; user_id: string };
+  | { action: "reset_mfa"; user_id: string }
+  | { action: "recovery_link"; user_id: string };
+
+const REDIRECT = APP_ORIGIN ? `${APP_ORIGIN}/auth/atur-sandi` : undefined;
+
+/** Batas kirim email bawaan Supabase (429). Saat itu tautan dibuat tanpa email. */
+function isRateLimited(error: { status?: number; code?: string; message?: string } | null) {
+  return Boolean(
+    error && (error.status === 429 || error.code === "over_email_send_rate_limit" || /rate limit/i.test(error.message ?? "")),
+  );
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -87,21 +97,36 @@ Deno.serve(async (req) => {
         if (!unit) return fail("Unit tidak ditemukan atau nonaktif");
       }
 
-      const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(email, {
-        data: {
-          full_name: fullName,
-          nip: body.nip?.trim() || null,
-          jabatan: body.jabatan?.trim() || null,
-          unit_id: body.unit_id || null,
-        },
-        redirectTo: APP_ORIGIN ? `${APP_ORIGIN}/auth/atur-sandi` : undefined,
+      const metadata = {
+        full_name: fullName,
+        nip: body.nip?.trim() || null,
+        jabatan: body.jabatan?.trim() || null,
+        unit_id: body.unit_id || null,
+      };
+      const sent = await admin.auth.admin.inviteUserByEmail(email, {
+        data: metadata,
+        redirectTo: REDIRECT,
       });
-      if (error || !invited?.user) {
+      let error = sent.error;
+      let userId = sent.data?.user?.id ?? null;
+      // Bila email tertahan batas kirim, buat akun lewat tautan undangan tanpa email;
+      // Admin Pusat menyampaikan tautannya sendiri (mis. WhatsApp).
+      let inviteLink: string | null = null;
+      if (isRateLimited(error)) {
+        const generated = await admin.auth.admin.generateLink({
+          type: "invite",
+          email,
+          options: { data: metadata, redirectTo: REDIRECT },
+        });
+        error = generated.error;
+        userId = generated.data?.user?.id ?? null;
+        inviteLink = generated.data?.properties?.action_link ?? null;
+      }
+      if (error || !userId) {
         const exists = error?.message?.toLowerCase().includes("already");
         return fail(exists ? "Email sudah terdaftar" : "Gagal mengirim undangan akun", exists ? 409 : 500);
       }
 
-      const userId = invited.user.id;
       if (roles.length) {
         const { error: roleError } = await admin.from("user_roles").insert(
           roles.map((r) => ({
@@ -114,8 +139,8 @@ Deno.serve(async (req) => {
         if (roleError) return fail("Akun dibuat, tetapi peran gagal disimpan. Atur ulang perannya.", 500);
       }
 
-      await audit("create", userId, { email, roles: roles.map((r) => r.role) });
-      return json({ user_id: userId });
+      await audit("create", userId, { email, roles: roles.map((r) => r.role), link_only: Boolean(inviteLink) });
+      return json({ user_id: userId, invite_link: inviteLink });
     }
 
     case "set_active": {
@@ -149,6 +174,22 @@ Deno.serve(async (req) => {
       }
       await audit("revoke", body.user_id, { mfa_reset: true, factors: data?.factors?.length ?? 0 });
       return json({ ok: true });
+    }
+
+    case "recovery_link": {
+      // Tautan atur ulang kata sandi tanpa email (tidak terkena batas kirim email).
+      if (!UUID.test(body.user_id)) return fail("Pengguna tidak valid");
+      const { data: target, error: getError } = await admin.auth.admin.getUserById(body.user_id);
+      if (getError || !target?.user?.email) return fail("Pengguna tidak ditemukan", 404);
+      const { data, error } = await admin.auth.admin.generateLink({
+        type: "recovery",
+        email: target.user.email,
+        options: { redirectTo: REDIRECT },
+      });
+      const link = data?.properties?.action_link;
+      if (error || !link) return fail("Gagal membuat tautan", 500);
+      await audit("grant", body.user_id, { recovery_link: true });
+      return json({ link });
     }
 
     default:
