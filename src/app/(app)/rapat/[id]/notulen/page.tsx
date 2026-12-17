@@ -72,11 +72,29 @@ async function Notulen({ params }: { params: PageProps<"/rapat/[id]/notulen">["p
     .eq("meeting_id", id)
     .order("version", { ascending: false });
 
+  const { data: claims } = await supabase.auth.getClaims();
+  const isChair = claims?.claims?.sub === meeting.chair_id;
   const notStarted = ["draf", "terjadwal", "ditunda", "dibatalkan"].includes(meeting.status);
 
   return (
     <div className="space-y-6">
       {header}
+      {state.status === "disahkan" && (
+        <p className="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          Notulen sudah disahkan.{" "}
+          <Link href={`/rapat/${id}/notulen/final`} className="font-medium underline">
+            Buka notulen final
+          </Link>
+        </p>
+      )}
+      {state.status === "diajukan" && isChair && (
+        <p className="rounded-md bg-orange-50 px-4 py-3 text-sm text-orange-900">
+          Notulen ini menunggu keputusan Anda.{" "}
+          <Link href={`/persetujuan/${id}`} className="font-medium underline">
+            Tinjau dan sahkan
+          </Link>
+        </p>
+      )}
       {state.return_note && state.status === "revisi" && (
         <p className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <span className="font-medium">Catatan revisi:</span> {state.return_note}

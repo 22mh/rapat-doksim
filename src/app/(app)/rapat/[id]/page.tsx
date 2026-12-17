@@ -105,6 +105,16 @@ async function Detail({ params }: { params: PageProps<"/rapat/[id]">["params"] }
           <Link href={`/rapat/${id}/berkas`} className="btn-secondary">
             Lampiran dan foto
           </Link>
+          {showAttendance && (
+            <Link href={`/rapat/${id}/tindak-lanjut`} className="btn-secondary">
+              Tindak lanjut
+            </Link>
+          )}
+          {(meeting.status === "final" || meeting.status === "diarsipkan") && (
+            <Link href={`/rapat/${id}/notulen/final`} className="btn-secondary">
+              Notulen final
+            </Link>
+          )}
           {manage && editable && (
             <Link href={`/rapat/${id}/ubah`} className="btn-secondary">
               Ubah rapat

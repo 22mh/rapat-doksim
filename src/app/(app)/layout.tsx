@@ -30,7 +30,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex print:hidden">
         <div className="border-b border-slate-200 px-5 py-4">
           <BrandLogos size="sm" />
           <div className="mt-3 leading-tight">
@@ -55,9 +55,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="h-1 bg-gradient-to-r from-brand-700 via-brand-600 to-accent-500" aria-hidden="true" />
+        <div className="h-1 bg-gradient-to-r from-brand-700 via-brand-600 to-accent-500 print:hidden" aria-hidden="true" />
         {/* Bilah atas untuk layar kecil, tempat sidebar disembunyikan */}
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden print:hidden">
           <BrandLogos size="sm" />
           <div className="flex items-center gap-4">
             <a href="/auth/atur-sandi" className="text-sm font-medium text-brand-700">
@@ -70,7 +70,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </form>
           </div>
         </header>
-        <main className="min-w-0 flex-1 px-4 py-6 md:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 md:px-8 print:p-0">{children}</main>
       </div>
     </div>
   );
