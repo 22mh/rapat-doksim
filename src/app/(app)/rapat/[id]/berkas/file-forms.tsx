@@ -158,20 +158,24 @@ export function DownloadButton({ id }: { id: string }) {
   );
 }
 
-export function DeleteButton({ meetingId, id }: { meetingId: string; id: string }) {
+export function DeleteButton({ meetingId, id, name }: { meetingId: string; id: string; name: string }) {
   const [state, action, pending] = useActionState(deleteAttachment, null);
   return (
     <form
       action={action}
       className="inline"
       onSubmit={(e) => {
-        if (!confirm("Hapus berkas ini?")) e.preventDefault();
+        if (!confirm(`Hapus berkas "${name}"? Penghapusan tercatat di audit log.`)) e.preventDefault();
       }}
     >
       <input type="hidden" name="meeting_id" value={meetingId} />
       <input type="hidden" name="id" value={id} />
-      <button type="submit" disabled={pending} className="text-xs text-red-700 hover:underline">
-        Hapus
+      <button
+        type="submit"
+        disabled={pending}
+        className="rounded border border-red-200 px-2 py-0.5 text-xs font-medium text-red-700 hover:bg-red-50"
+      >
+        {pending ? "Menghapus…" : "Hapus"}
       </button>
       {state && !state.ok && <span className="ml-2 text-xs text-red-700">{state.message}</span>}
     </form>

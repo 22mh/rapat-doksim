@@ -66,7 +66,9 @@ async function Berkas({ params }: { params: PageProps<"/rapat/[id]/berkas">["par
 
   const { data: claims } = await supabase.auth.getClaims();
   const me = claims?.claims?.sub;
-  const deletable = state.can_upload;
+  // Sama dengan aturan RPC delete_attachment: boleh dihapus selama notulen belum diajukan.
+  const deletable = state.status === "draf" || state.status === "revisi";
+  const canDelete = (uploadedBy: string | null) => deletable && (uploadedBy === me || canManage);
   const uploadKinds = [
     ...(canManage && ["draf", "terjadwal", "berlangsung", "notulensi"].includes(meeting.status) ? (["materi"] as const) : []),
     ...(state.can_upload ? (["lampiran", "foto"] as const) : []),
@@ -80,7 +82,10 @@ async function Berkas({ params }: { params: PageProps<"/rapat/[id]/berkas">["par
         </Link>
         <h1 className="mt-1 text-2xl font-semibold">Lampiran dan foto</h1>
         <p className="text-sm text-slate-600">
-          Berkas disimpan privat. Setiap pembukaan dan unduhan tercatat di audit log.
+          Berkas disimpan privat. Setiap pembukaan dan unduhan tercatat di audit log.{" "}
+          {deletable
+            ? "Pengunggah atau penyelenggara dapat menghapus berkas sampai notulen diajukan."
+            : "Notulen sudah diajukan atau disahkan, sehingga berkas dikunci dan tidak dapat dihapus."}
         </p>
       </div>
 
@@ -107,7 +112,7 @@ async function Berkas({ params }: { params: PageProps<"/rapat/[id]/berkas">["par
                     <p className="text-xs text-slate-600">{p.caption ?? p.file_name}</p>
                     <div className="flex gap-3">
                       <DownloadButton id={p.id} />
-                      {deletable && (p.uploaded_by === me || canManage) && <DeleteButton meetingId={id} id={p.id} />}
+                      {canDelete(p.uploaded_by) && <DeleteButton meetingId={id} id={p.id} name={p.caption ?? p.file_name} />}
                     </div>
                   </li>
                 ))}
@@ -148,8 +153,8 @@ async function Berkas({ params }: { params: PageProps<"/rapat/[id]/berkas">["par
                       </td>
                       <td className="space-x-3 px-5 py-2 text-right">
                         <DownloadButton id={f.id} />
-                        {(f.kind === "materi" ? canManage : deletable && (f.uploaded_by === me || canManage)) && (
-                          <DeleteButton meetingId={id} id={f.id} />
+                        {(f.kind === "materi" ? deletable && canManage : canDelete(f.uploaded_by)) && (
+                          <DeleteButton meetingId={id} id={f.id} name={f.file_name} />
                         )}
                       </td>
                     </tr>
