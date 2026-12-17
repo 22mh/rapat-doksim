@@ -96,7 +96,7 @@ export function ProfileForm({
   user,
   units,
 }: {
-  user: { id: string; full_name: string; nip: string | null; jabatan: string | null; unit_id: string | null };
+  user: { id: string; full_name: string; nip: string | null; jabatan: string | null; phone: string | null; unit_id: string | null };
   units: UnitOption[];
 }) {
   const [state, action, pending] = useActionState(updateProfile, null);
@@ -123,6 +123,20 @@ export function ProfileForm({
           </label>
           <input id={`${p}-jabatan`} name="jabatan" defaultValue={user.jabatan ?? ""} className="input" />
         </div>
+      </div>
+      <div>
+        <label htmlFor={`${p}-phone`} className="label">
+          Nomor HP / WhatsApp
+        </label>
+        <input
+          id={`${p}-phone`}
+          name="phone"
+          inputMode="tel"
+          maxLength={20}
+          placeholder="08xx…"
+          defaultValue={user.phone ?? ""}
+          className="input"
+        />
       </div>
       <div>
         <label htmlFor={`${p}-unit`} className="label">

@@ -54,6 +54,7 @@ export async function updateProfile(_prev: ActionResult, formData: FormData): Pr
       full_name: fullName,
       nip: String(formData.get("nip") ?? "").trim() || null,
       jabatan: String(formData.get("jabatan") ?? "").trim() || null,
+      phone: String(formData.get("phone") ?? "").trim() || null,
       unit_id: String(formData.get("unit_id") ?? "") || null,
     })
     .eq("id", id)
