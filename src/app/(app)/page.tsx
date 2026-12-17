@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import Link from "next/link";
-import { ROLE_LABELS, getAccess } from "@/lib/access";
+import { SecurityBadge, StatusBadge } from "@/components/badges";
+import { ROLE_LABELS, getAccess, isAdmin } from "@/lib/access";
+import { fmtDateTime, type MeetingStatus, type SecurityClass } from "@/lib/meetings";
 import { pct, type Report } from "@/lib/report";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +20,7 @@ export default function DashboardPage() {
       <Suspense fallback={<p className="text-sm text-slate-500">Memuat…</p>}>
         <div className="space-y-6">
           <Summary />
+          <Meetings />
           <Welcome />
         </div>
       </Suspense>
@@ -100,6 +103,87 @@ async function Summary() {
         value={r ? String(r.belum_final.length) : "-"}
         hint="rapat terlaksana tanpa notulen final"
         alert={Boolean(r && r.belum_final.some((m) => m.hari > 3))}
+      />
+    </div>
+  );
+}
+
+type MeetingRow = {
+  id: string;
+  number: string;
+  title: string;
+  status: MeetingStatus;
+  security_class: SecurityClass;
+  start_at: string;
+  units: { name: string } | null;
+};
+
+function MeetingList({ title, rows, empty }: { title: string; rows: MeetingRow[]; empty: string }) {
+  return (
+    <section className="card">
+      <h2 className="border-b border-slate-200 px-5 py-3 font-semibold">{title}</h2>
+      {rows.length === 0 ? (
+        <p className="px-5 py-6 text-sm text-slate-500">{empty}</p>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {rows.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+              <div className="min-w-0">
+                <Link href={`/rapat/${m.id}`} className="font-medium text-brand-700 hover:underline">
+                  {m.title}
+                </Link>
+                <p className="text-xs text-slate-500">
+                  {fmtDateTime(m.start_at)} WIB · {m.units?.name ?? "-"} · {m.number}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <SecurityBadge value={m.security_class} />
+                <StatusBadge status={m.status} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+async function Meetings() {
+  const access = await getAccess();
+  const admin = access ? isAdmin(access) : false;
+  const supabase = await createClient();
+  const now = new Date();
+  const in30 = new Date(now.getTime() + 30 * 86400000);
+  const cols = "id, number, title, status, security_class, start_at, units!meetings_unit_id_fkey(name)";
+  const [{ data: upcoming }, { data: recent }] = await Promise.all([
+    supabase
+      .from("meetings")
+      .select(cols)
+      .is("deleted_at", null)
+      .in("status", ["terjadwal", "berlangsung", "ditunda"])
+      .gte("end_at", now.toISOString())
+      .lte("start_at", in30.toISOString())
+      .order("start_at")
+      .limit(15),
+    supabase
+      .from("meetings")
+      .select(cols)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+  const scope = admin ? "semua unit" : "unit Anda dan rapat yang Anda ikuti";
+  return (
+    <div className="grid gap-6 xl:grid-cols-2">
+      <MeetingList
+        title={`Rapat 30 hari ke depan (${scope})`}
+        rows={(upcoming ?? []) as unknown as MeetingRow[]}
+        empty="Belum ada rapat terjadwal dalam 30 hari ke depan."
+      />
+      <MeetingList
+        title={`Rapat yang baru dibuat (${scope})`}
+        rows={(recent ?? []) as unknown as MeetingRow[]}
+        empty="Belum ada rapat."
       />
     </div>
   );
