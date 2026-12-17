@@ -74,7 +74,8 @@ async function Notulen({ params }: { params: PageProps<"/rapat/[id]/notulen">["p
 
   const { data: claims } = await supabase.auth.getClaims();
   const isChair = claims?.claims?.sub === meeting.chair_id;
-  const notStarted = ["draf", "terjadwal", "ditunda", "dibatalkan"].includes(meeting.status);
+  const notStarted = ["draf", "ditunda", "dibatalkan"].includes(meeting.status);
+  const scheduled = meeting.status === "terjadwal";
 
   return (
     <div className="space-y-6">
@@ -102,7 +103,13 @@ async function Notulen({ params }: { params: PageProps<"/rapat/[id]/notulen">["p
       )}
       {notStarted && state.can_write && (
         <p className="rounded-md bg-slate-50 px-4 py-3 text-sm text-slate-700">
-          Notulen dapat ditulis setelah rapat berlangsung (absensi pertama tercatat).
+          Notulen dapat ditulis setelah rapat dijadwalkan (undangan dikirim).
+        </p>
+      )}
+      {scheduled && state.can_write && (
+        <p className="rounded-md bg-sky-50 px-4 py-3 text-sm text-sky-900">
+          Rapat belum dimulai. Anda sudah bisa menyiapkan draf notulen; draf tersimpan otomatis. Notulen dapat
+          diajukan ke Pimpinan Rapat setelah rapat berlangsung dan absensi ditutup.
         </p>
       )}
       <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
