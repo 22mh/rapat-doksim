@@ -35,7 +35,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
           <BrandLogos size="sm" />
           <div className="mt-3 leading-tight">
             <p className="text-sm font-semibold text-brand-700">Dokumentasi Rapat</p>
-            <p className="text-xs text-slate-500">{access.unit_name ?? "Unit belum diatur"}</p>
+            <p className="text-xs text-slate-500">{access.unit_name ?? (showAdmin ? "Seluruh unit (Admin Pusat)" : "Unit belum diatur")}</p>
           </div>
         </div>
         <SideNav showAdmin={showAdmin} showAudit={showAudit} unread={unread ?? 0} />
