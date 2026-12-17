@@ -156,6 +156,12 @@ export function LoginForm() {
       <Link href="/masuk/lupa" className="block text-center text-sm text-brand-700 hover:underline">
         Lupa kata sandi?
       </Link>
+      <p className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
+        Belum punya akun?{" "}
+        <Link href="/masuk/daftar" className="font-medium text-brand-700 hover:underline">
+          Daftar akun
+        </Link>
+      </p>
     </form>
   );
 }

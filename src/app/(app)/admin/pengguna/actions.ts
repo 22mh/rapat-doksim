@@ -1,13 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { describeDbError, type ActionResult } from "@/lib/action-result";
+import { describeDbError, describeRpcError, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 const ROLES = new Set(["admin_pusat", "simrs", "penyelenggara", "notulis", "pimpinan_rapat", "peserta"]);
 const GLOBAL = new Set(["admin_pusat", "simrs"]);
 
-async function invokeAdminUsers(body: Record<string, unknown>): Promise<ActionResult> {
+type InvokeResult = { ok: true; message: string; data: Record<string, unknown> | null } | { ok: false; message: string };
+
+async function invokeAdminUsers(body: Record<string, unknown>): Promise<InvokeResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.functions.invoke("admin-users", { body });
   if (error) {
@@ -21,7 +23,8 @@ async function invokeAdminUsers(body: Record<string, unknown>): Promise<ActionRe
     }
     return { ok: false, message };
   }
-  return { ok: true, message: (data as { message?: string })?.message ?? "Berhasil." };
+  const payload = (data ?? null) as Record<string, unknown> | null;
+  return { ok: true, message: String(payload?.message ?? "Berhasil."), data: payload };
 }
 
 export async function inviteUser(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -41,6 +44,61 @@ export async function inviteUser(_prev: ActionResult, formData: FormData): Promi
     return { ok: true, message: "Undangan akun terkirim ke email pengguna." };
   }
   return result;
+}
+
+/** Setujui permohonan "Daftar akun": buat akun lewat undangan email, lalu tandai disetujui. */
+export async function approveAccountRequest(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const id = String(formData.get("request_id") ?? "");
+  const role = String(formData.get("role") ?? "");
+  const unitId = String(formData.get("unit_id") ?? "") || null;
+  if (!unitId) return { ok: false, message: "Pilih unit untuk pengguna ini." };
+
+  const supabase = await createClient();
+  const { data: req, error: reqError } = await supabase
+    .from("account_requests")
+    .select("id, email, full_name, nip, jabatan, phone, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (reqError || !req) return { ok: false, message: describeDbError(reqError ?? { code: "PGRST116" }) };
+  if (req.status !== "menunggu") return { ok: false, message: "Permohonan sudah diputuskan." };
+
+  const invited = await invokeAdminUsers({
+    action: "invite",
+    email: req.email,
+    full_name: req.full_name,
+    nip: req.nip ?? "",
+    jabatan: req.jabatan ?? "",
+    unit_id: unitId,
+    roles: ROLES.has(role) ? [{ role, unit_id: GLOBAL.has(role) ? null : unitId }] : [],
+  });
+  if (!invited.ok) return invited;
+  const userId = String(invited.data?.user_id ?? "");
+
+  if (req.phone) await supabase.from("profiles").update({ phone: req.phone }).eq("id", userId);
+
+  const { error } = await supabase.rpc("decide_account_request", {
+    p_id: id,
+    p_approve: true,
+    p_note: String(formData.get("note") ?? "").trim() || null,
+    p_user_id: userId,
+  });
+  revalidatePath("/admin/pengguna");
+  if (error) return { ok: false, message: `Akun dibuat, tetapi status permohonan gagal diperbarui: ${describeRpcError(error)}` };
+  return { ok: true, message: `Disetujui. Undangan akun terkirim ke ${req.email}.` };
+}
+
+export async function rejectAccountRequest(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const note = String(formData.get("note") ?? "").trim();
+  if (!note) return { ok: false, message: "Tulis alasan penolakan." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("decide_account_request", {
+    p_id: String(formData.get("request_id") ?? ""),
+    p_approve: false,
+    p_note: note,
+  });
+  if (error) return { ok: false, message: describeRpcError(error) };
+  revalidatePath("/admin/pengguna");
+  return { ok: true, message: "Permohonan ditolak." };
 }
 
 export async function updateProfile(_prev: ActionResult, formData: FormData): Promise<ActionResult> {

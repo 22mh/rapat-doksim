@@ -5,7 +5,14 @@ import { PageHeader } from "@/components/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { sortAsTree, type Unit } from "@/lib/units";
 import { revokeRole } from "./actions";
-import { AccountActions, GrantRoleForm, InviteForm, ProfileForm } from "./user-forms";
+import {
+  AccountActions,
+  AccountRequestCard,
+  GrantRoleForm,
+  InviteForm,
+  ProfileForm,
+  type AccountRequest,
+} from "./user-forms";
 
 export const metadata: Metadata = { title: "Pengguna dan peran" };
 
@@ -43,11 +50,16 @@ export default function PenggunaPage() {
 
 async function UserList() {
   const supabase = await createClient();
-  const [profiles, userRoles, units, roles] = await Promise.all([
+  const [profiles, userRoles, units, roles, requests] = await Promise.all([
     supabase.from("profiles").select("id, email, full_name, nip, jabatan, phone, unit_id, is_active").order("full_name"),
     supabase.from("active_user_roles").select("id, user_id, role_code, unit_id"),
     supabase.from("units").select("id, parent_id, level, code, name, path, is_active"),
     supabase.from("roles").select("code, name").order("name"),
+    supabase
+      .from("account_requests")
+      .select("id, email, full_name, nip, jabatan, phone, unit_id, note, created_at")
+      .eq("status", "menunggu")
+      .order("created_at"),
   ]);
   if (profiles.error || userRoles.error || units.error || roles.error) {
     return <p className="text-sm text-red-700">Gagal memuat data pengguna.</p>;
@@ -64,6 +76,25 @@ async function UserList() {
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
       <div className="space-y-3">
+        {(requests.data?.length ?? 0) > 0 && (
+          <section id="permohonan" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
+            <div>
+              <h2 className="text-base font-semibold">Permohonan akun ({requests.data?.length})</h2>
+              <p className="text-sm text-slate-600">
+                Diajukan lewat menu Daftar akun di halaman masuk. Periksa nama dan email, lalu setujui atau tolak.
+              </p>
+            </div>
+            {((requests.data ?? []) as AccountRequest[]).map((r) => (
+              <AccountRequestCard
+                key={r.id}
+                request={r}
+                unitLabel={r.unit_id ? (unitName.get(r.unit_id) ?? "Unit tidak dikenal") : "Unit belum dipilih"}
+                units={unitOptions}
+                roles={roles.data ?? []}
+              />
+            ))}
+          </section>
+        )}
         {(profiles.data as Profile[]).map((user) => {
           const mine = activeRoles.filter((r) => r.user_id === user.id);
           return (
