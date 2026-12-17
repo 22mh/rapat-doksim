@@ -7,6 +7,7 @@ import { canManageMeeting, getMeeting } from "@/lib/meeting-data";
 import { INVITATION_STATUS_LABEL, PARTICIPANT_ROLE_LABEL, fmtDate, fmtDateTime, fmtTime } from "@/lib/meetings";
 import { createClient } from "@/lib/supabase/server";
 import { MeetingActions } from "../meeting-actions";
+import { WaSendButton, WaShareAll } from "./wa-share";
 
 export const metadata: Metadata = { title: "Undangan rapat" };
 
@@ -33,6 +34,26 @@ async function Invitations({ params }: { params: PageProps<"/rapat/[id]/undangan
     .eq("meeting_id", id);
   const inv = new Map((invitations ?? []).map((i) => [i.participant_id, i]));
   const invited = (invitations ?? []).some((i) => i.send_count > 0);
+  const agenda = meeting.agenda.toSorted((a, b) => a.seq - b.seq);
+  const waText = [
+    `*Undangan rapat: ${meeting.title}*`,
+    "",
+    "Dengan hormat, Bapak/Ibu diundang menghadiri rapat dengan rincian berikut:",
+    `Nomor: ${meeting.number}`,
+    `Hari/tanggal: ${fmtDate(meeting.start_at)}`,
+    `Waktu: ${fmtTime(meeting.start_at)}–${fmtTime(meeting.end_at)} WIB`,
+    `Tempat: ${meeting.location}`,
+    ...(meeting.online_link ? [`Tautan daring: ${meeting.online_link}`] : []),
+    "",
+    "Agenda:",
+    ...agenda.map((a, i) => `${i + 1}. ${a.title}`),
+    ...(meeting.description ? ["", meeting.description] : []),
+    "",
+    `${meeting.unit?.name ?? ""}`.trim(),
+  ]
+    .join("\n")
+    .trim();
+  const meetingPath = `/rapat/${id}`;
 
   return (
     <>
@@ -63,7 +84,7 @@ async function Invitations({ params }: { params: PageProps<"/rapat/[id]/undangan
               </table>
               <p className="mt-3 font-medium">Agenda:</p>
               <ol className="list-decimal pl-5">
-                {meeting.agenda.toSorted((a, b) => a.seq - b.seq).map((a) => (
+                {agenda.map((a) => (
                   <li key={a.id}>{a.title}</li>
                 ))}
               </ol>
@@ -85,6 +106,7 @@ async function Invitations({ params }: { params: PageProps<"/rapat/[id]/undangan
                   <th className="px-5 py-2">Peran</th>
                   <th className="px-5 py-2">Status</th>
                   <th className="px-5 py-2">Terakhir dikirim</th>
+                  <th className="px-5 py-2">WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -101,6 +123,15 @@ async function Invitations({ params }: { params: PageProps<"/rapat/[id]/undangan
                         {i?.last_error && <span className="block text-xs text-red-700">{i.last_error}</span>}
                       </td>
                       <td className="px-5 py-2 text-slate-600">{i?.last_sent_at ? fmtDateTime(i.last_sent_at) : "–"}</td>
+                      <td className="px-5 py-2">
+                        <WaSendButton
+                          text={waText}
+                          name={p.profile?.full_name ?? p.ext_name ?? ""}
+                          phone={p.user_id ? (p.profile?.phone ?? null) : p.ext_phone}
+                          internal={Boolean(p.user_id)}
+                          meetingPath={meetingPath}
+                        />
+                      </td>
                     </tr>
                   );
                 })}
@@ -108,8 +139,16 @@ async function Invitations({ params }: { params: PageProps<"/rapat/[id]/undangan
             </table>
           </section>
         </div>
-        <aside>
+        <aside className="space-y-6">
           <MeetingActions meetingId={id} status={meeting.status} invited={invited} />
+          <section className="card space-y-3 p-5">
+            <h2 className="font-semibold">WhatsApp</h2>
+            <p className="text-sm text-slate-600">
+              Kirim undangan lewat WhatsApp Anda sendiri. Pilih &quot;Kirim WA&quot; per peserta pada tabel penerima, atau
+              bagikan sekaligus ke grup. Peserta eksternal tidak diberi tautan aplikasi.
+            </p>
+            <WaShareAll text={waText} meetingPath={meetingPath} />
+          </section>
         </aside>
       </div>
     </>

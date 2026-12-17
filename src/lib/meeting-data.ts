@@ -36,7 +36,7 @@ export type MeetingDetail = {
     ext_position: string | null;
     ext_email: string | null;
     ext_phone: string | null;
-    profile: { full_name: string; jabatan: string | null; email: string; unit: { name: string } | null } | null;
+    profile: { full_name: string; jabatan: string | null; email: string; phone: string | null; unit: { name: string } | null } | null;
   }[];
 };
 
@@ -54,7 +54,7 @@ export async function getMeeting(id: string): Promise<MeetingDetail | null> {
        agenda:meeting_agenda_items(id, seq, title, presenter, duration_min),
        co_units:meeting_units(unit:units(id, name)),
        participants:meeting_participants(id, user_id, role, ext_name, ext_org, ext_position, ext_email, ext_phone,
-         profile:profiles(full_name, jabatan, email, unit:units(name)))`,
+         profile:profiles(full_name, jabatan, email, phone, unit:units(name)))`,
     )
     .eq("id", id)
     .order("seq", { referencedTable: "meeting_agenda_items" })

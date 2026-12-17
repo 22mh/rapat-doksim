@@ -15,6 +15,7 @@ type Profile = {
   full_name: string;
   nip: string | null;
   jabatan: string | null;
+  phone: string | null;
   unit_id: string | null;
   is_active: boolean;
 };
@@ -43,7 +44,7 @@ export default function PenggunaPage() {
 async function UserList() {
   const supabase = await createClient();
   const [profiles, userRoles, units, roles] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, nip, jabatan, unit_id, is_active").order("full_name"),
+    supabase.from("profiles").select("id, email, full_name, nip, jabatan, phone, unit_id, is_active").order("full_name"),
     supabase.from("active_user_roles").select("id, user_id, role_code, unit_id"),
     supabase.from("units").select("id, parent_id, level, code, name, path, is_active"),
     supabase.from("roles").select("code, name").order("name"),
