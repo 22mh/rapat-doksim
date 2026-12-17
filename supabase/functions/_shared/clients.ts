@@ -12,6 +12,25 @@ export function userClient(req: Request): SupabaseClient {
   });
 }
 
+/** Token akses pemanggil dari header Authorization ("Bearer <jwt>"). */
+export function bearerToken(req: Request): string {
+  const header = req.headers.get("Authorization") ?? "";
+  return header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+}
+
+/**
+ * Klaim JWT pemanggil yang sudah diverifikasi. Token harus diberikan eksplisit:
+ * klien di Edge Function tidak menyimpan sesi, sehingga getClaims() tanpa argumen
+ * selalu kosong dan setiap pemanggil dianggap belum masuk.
+ */
+export async function callerClaims(req: Request): Promise<Record<string, unknown> | null> {
+  const token = bearerToken(req);
+  if (!token) return null;
+  const { data, error } = await userClient(req).auth.getClaims(token);
+  if (error || !data?.claims) return null;
+  return data.claims as Record<string, unknown>;
+}
+
 /** Klien service role. Hanya dipakai setelah izin pemanggil diverifikasi. */
 export function adminClient(): SupabaseClient {
   return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {

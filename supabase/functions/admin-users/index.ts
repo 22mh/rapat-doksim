@@ -1,7 +1,7 @@
 // Edge Function: pengelolaan akun oleh Admin Pusat (undang, aktif/nonaktif, reset MFA).
 // Membutuhkan service role, sehingga hanya berjalan di server dan selalu memverifikasi
 // bahwa pemanggil adalah Admin Pusat dengan sesi MFA (aal2).
-import { adminClient, userClient } from "../_shared/clients.ts";
+import { adminClient, callerClaims, userClient } from "../_shared/clients.ts";
 import { corsHeaders, fail, json } from "../_shared/http.ts";
 
 const ROLE_CODES = new Set([
@@ -37,8 +37,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return fail("Metode tidak didukung", 405);
 
   const caller = userClient(req);
-  const { data: claims } = await caller.auth.getClaims();
-  const callerId = claims?.claims?.sub as string | undefined;
+  const claims = await callerClaims(req);
+  const callerId = claims?.sub as string | undefined;
   if (!callerId) return fail("Belum masuk", 401);
 
   const { data: isAdmin, error: adminError } = await caller.rpc("current_user_is_admin");
